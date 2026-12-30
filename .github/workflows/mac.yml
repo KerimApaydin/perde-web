@@ -1,0 +1,50 @@
+name: Mac package verification
+on:
+  push:
+    branches: [mac-package-05]
+    paths: ['.github/workflows/mac.yml', 'mac-package.sh']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            cpu: arm64
+            label: Apple-Silicon
+            sha: 92613393775eecb4b13dc0e4e1c30e3303084ae4d3d5d5d0e49de6e2f529cda1
+            old: 39302118d97ea985012b646929f6c51f090c9b75b57b3f10502f03ddca2ca8cc
+          - os: macos-15-intel
+            cpu: x86_64
+            label: Intel
+            sha: 2966ad383f3f2c3454abf5efa6ddceecdb589fbbcbe224f8731db6fdd10187c5
+            old: 84926e034cd0a8befc089f8920efbbf567afecac468494f6b2ef1b9956979874
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash mac-package.sh ${{ matrix.cpu }} ${{ matrix.label }} ${{ matrix.sha }} ${{ matrix.old }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.label }}
+          path: '*.dmg'
+          compression-level: 0
+          retention-days: 3
+  distribute:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: |
+          sha256sum *.dmg | tee Perde-05-DMG-SHA256.txt
+          gh release upload v0.5 --repo "$GITHUB_REPOSITORY" *.dmg Perde-05-DMG-SHA256.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
