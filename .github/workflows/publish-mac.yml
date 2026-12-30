@@ -1,0 +1,27 @@
+name: Publish tested disk images
+on:
+  push:
+    branches: [mac-package-05]
+    paths: ['.github/workflows/publish-mac.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52726567955
+          name: Intel
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52727260924
+          name: Apple-Silicon
+      - run: |
+          sha256sum Perde-05-Mac-{Intel,Apple-Silicon}.dmg | tee Perde-05-DMG-SHA256.txt
+          gh release upload v0.5 --repo "$GITHUB_REPOSITORY" *.dmg Perde-05-DMG-SHA256.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
