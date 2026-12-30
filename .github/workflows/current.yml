@@ -1,0 +1,31 @@
+name: Mac current OS test
+on:
+  push:
+    branches: [mac-package-05]
+    paths: ['.github/workflows/current.yml', 'mac-current.sh']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            cpu: arm64
+            label: Apple-Silicon
+            sha: 92613393775eecb4b13dc0e4e1c30e3303084ae4d3d5d5d0e49de6e2f529cda1
+            old: 39302118d97ea985012b646929f6c51f090c9b75b57b3f10502f03ddca2ca8cc
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash mac-current.sh ${{ matrix.cpu }} ${{ matrix.label }} ${{ matrix.sha }} ${{ matrix.old }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.label }}
+          path: '*.dmg'
+          compression-level: 0
+          retention-days: 3
